@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Isfar Qurilish 3D namuna</title>
+<meta name="claude:search" content="Interactive 3D showcase of a sample nine-storey residential building for Isfar Qurilish, in Uzbek. A visitor orbits the building at dawn, by day or at night, picks a floor, sees a floor plan with sample flats, sizes, prices and availability, and walks through a furnished sample flat in first person. Navy and gold look. Also: 3D property viewer, real estate configurator, virtual apartment tour.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
+</head>
+<body data-view="out">
+<canvas id="gl" aria-label="Binoning 3D ko'rinishi"></canvas>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="sg" x1="0" x2="1"><stop stop-color="#4f7dff"/><stop offset="1" stop-color="#f5b81c"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="#14214f"/><path d="M18 42a14 14 0 0 1 28 0z" fill="url(#sg)"/><g stroke="#f5b81c" stroke-width="3" stroke-linecap="round"><path d="M32 14v7M17 20l4 5.500M47 20l-4 5.500M9.500 33l6 2.500M54.500 33l-6 2.500"/><path d="M12 48h40" stroke="#fff"/></g></svg>
+    <b>Is<i>far</i> <span>Qurilish</span></b>
+  </div>
+  <div class="seg" id="time" role="group" aria-label="Kun vaqti">
+    <button data-m="tong">Tong</button><button data-m="kun">Kunduz</button><button data-m="tun">Tun</button>
+  </div>
+</header>
+
+<section class="intro">
+  <h1>Uyingizni qurilmasdan oldin ko'ring</h1>
+  <p>Qavatni bosing, xonadonni tanlang, ichiga kirib yuring.</p>
+  <small>Namuna loyiha: bino, narxlar va bandlik o'ylab topilgan.</small>
+</section>
+
+<nav id="rail" aria-label="Qavatlar"></nav>
+<div id="views" class="pills" role="group" aria-label="Ko'rinishlar"></div>
+<div id="tag" hidden></div>
+
+<aside id="panel" aria-label="Qavat va xonadonlar" hidden>
+  <div class="ptop">
+    <button class="ic" id="down" aria-label="Pastki qavat">−</button>
+    <h2 id="fname"></h2>
+    <button class="ic" id="up" aria-label="Yuqori qavat">+</button>
+    <button class="ic close" id="pclose" aria-label="Yopish">×</button>
+  </div>
+  <div class="seg wide" id="tabs" role="group" aria-label="Ko'rsatish usuli"><button data-t="plan">Qavat rejasi</button><button data-t="list">Barcha xonadonlar</button></div>
+  <div id="pbody"></div>
+</aside>
+
+<div id="inside">
+  <div class="itop"><button class="solid" id="exit">Tashqariga</button><div id="rooms" class="pills" role="group" aria-label="Xonalar"></div></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <p id="hint"></p>
+  <div id="toggles" role="group" aria-label="Xona boshqaruvi">
+    <button id="tLight" aria-pressed="true">Chiroq</button><button id="tCur" aria-pressed="false">Parda</button><button id="tTv" aria-pressed="true">TV</button>
+  </div>
+  <div id="mini" aria-hidden="true"></div>
+</div>
+
+<dialog id="ask">
+  <h2>Narxini bilish</h2>
+  <p id="askwhat"></p>
+  <div class="msg" id="askmsg"></div>
+  <button class="solid" id="copy">Matnni nusxalash</button>
+  <a class="solid" id="tg" hidden>Telegram'da yozish</a>
+  <p class="soft" id="asknote"></p>
+  <button class="ghost" id="askclose">Yopish</button>
+</dialog>
+
+<div id="fade"></div>
+<div id="load"><div><svg viewBox="0 0 64 64" aria-hidden="true"><path class="sun" d="M18 42a14 14 0 0 1 28 0z" fill="url(#sg)"/><g stroke="#f5b81c" stroke-width="2.500" stroke-linecap="round"><path class="rays" d="M32 14v7M17 20l4 5.500M47 20l-4 5.500M9.500 33l6 2.500M54.500 33l-6 2.500"/><path d="M12 48h40" stroke="#fff"/></g></svg><p id="loadt">3D bino yuklanmoqda</p><div class="bar"><i id="bar"></i></div></div></div>
+<script>
+{ // yuklanmasa, sababini ko'rsatish
+  const fail = () => { const t = document.getElementById('loadt'); if (t) t.textContent = "3D ko'rinish ochilmadi. Internetni tekshirib, sahifani yangilang yoki boshqa brauzerda oching."; };
+  addEventListener('error', fail, true); addEventListener('unhandledrejection', fail);
+}
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
