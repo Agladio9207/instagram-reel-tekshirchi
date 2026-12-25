@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, Sky, MODES, FLOORS, floorY } from './world.js';
-import { buildFlat, ROOMS, PLAN } from './flat.js';
+import { makeFlats } from './flat.js';
 
 /* ====== SOZLAMALAR: haqiqiy loyiha uchun shu yerni almashtiring ====== */
 const TELEGRAM = ''; // masalan 'https://t.me/...' ; bo'sh bo'lsa tugma ko'rinmaydi
@@ -35,7 +35,7 @@ await document.fonts?.load('800 40px Inter').catch(() => {});
 await step(50); const world = buildWorld(scene);
 await step(75); const sky = new Sky(renderer, scene);
 const roomEnv = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
-const flat = buildFlat(scene, roomEnv);
+const flat = makeFlats(scene, roomEnv);
 await step(90);
 const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.setScalar(touch ? 2048 : 4096); sun.shadow.bias = -.0004; scene.add(hemi, sun, sun.target);
 
@@ -53,7 +53,7 @@ function applyMode() {
   world.setNight(m.night, m); sun.color.set(m.lightC); hemi.color.set(m.hemi[0]); hemi.groundColor.set(m.hemi[1]);
   const d = new THREE.Vector3(...m.light).normalize(), s = sun.shadow.camera;
   if (inside) { // quyosh nuri derazadan tushsin
-    sun.target.position.set(-7, floorY(floor) + 1, 3); if (mode === 'tong') d.set(.42, .5, .76).normalize(); s.left = s.bottom = -8; s.right = s.top = 8; sun.shadow.normalBias = .02; sun.intensity = m.lightI * (mode === 'tun' ? .3 : mode === 'tong' ? .8 : 1.1); hemi.intensity = m.hemi[2] * (mode === 'kun' ? .5 : mode === 'tong' ? .22 : .08);
+    const f = flat.cur, [tx, tz] = f.toWorld(5, f.D / 2); sun.target.position.set(tx, floorY(floor) + 1, tz); if (mode === 'tong') d.set(...(f.north ? [-.5, .42, -.76] : [.42, .5, .76])).normalize(); s.left = s.bottom = -8; s.right = s.top = 8; sun.shadow.normalBias = .02; sun.intensity = m.lightI * (mode === 'tun' ? .3 : mode === 'tong' ? .8 : 1.1); hemi.intensity = m.hemi[2] * (mode === 'kun' ? .5 : mode === 'tong' ? .22 : .08);
   } else { sun.target.position.set(0, 6, 4); s.left = s.bottom = -52; s.right = s.top = 52; sun.shadow.normalBias = .06; sun.intensity = m.lightI; hemi.intensity = m.hemi[2]; }
   sun.position.copy(sun.target.position).addScaledVector(d, 110); s.near = 20; s.far = 230; s.updateProjectionMatrix(); sun.target.updateMatrixWorld();
   renderer.toneMappingExposure = m.exp * (inside ? .95 : 1);
@@ -105,8 +105,7 @@ function draw() {
     <div class="unit"><h3>${u.no}-xonadon <span class="st ${ST[u.st][1]}">${ST[u.st][0]}</span></h3>
     <div class="price">${price(u.price)}<small>Namuna narx, 1 m² ${perM(u.f).toFixed(1).replace('.', ',')} mln so'm</small></div>
     <dl class="facts"><div><dt>Xonalar</dt><dd>${u.rooms}</dd></div><div><dt>Maydoni</dt><dd>${u.area} m²</dd></div><div><dt>Balkon</dt><dd>${u.balcony}</dd></div></dl>
-    <div class="row"><button class="solid" id="go">${u.id === 'A' ? 'Ichiga kirish' : "Namuna xonadonga kirish"}</button>${u.st < 2 ? '<button class="ghost" id="cost">Narxini bilish</button>' : ''}</div>
-    ${u.id === 'A' ? '' : "<p class=\"soft\">Ichki ko'rinish hozircha 2 xonali, 70 m² xonadon uchun tayyor.</p>"}</div>`;
+    <div class="row"><button class="solid" id="go">Ichiga kirish</button>${u.st < 2 ? '<button class="ghost" id="cost">Narxini bilish</button>' : ''}</div></div>`;
     $('go').onclick = enter; if ($('cost')) $('cost').onclick = ask;
   }
 }
@@ -132,22 +131,20 @@ gl.addEventListener('pointerup', e => { if (inside || !dn || Math.hypot(e.client
 
 /* ---------- xonadon ichida ---------- */
 const me = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0 }, keys = new Set(), stick = [0, 0]; let jump = null, look = null, saved = null;
-const ox = -12, oz = -.5;
-$('mini').innerHTML = PLAN; const dot = $('me');
+let dot = null;
 $('hint').textContent = touch ? "Chap doira bilan yuring, ekranni surib atrofga qarang" : 'W A S D bilan yuring, sichqonchani bosib surib qarang';
-function setRoom(i, now) { const [, x, z, yaw, pitch] = ROOMS[i]; if (now || calm) Object.assign(me, { x, z, yaw, pitch }); else { let d = yaw - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); $('fade').style.opacity = 1; setTimeout(() => { Object.assign(me, { x, z, yaw, pitch }); $('fade').style.opacity = 0; }, 330); } markRoom(i); }
+function setRoom(i, now) { const { x, z, yaw, pitch } = flat.cur.rooms[i]; if (now || calm) Object.assign(me, { x, z, yaw, pitch }); else { $('fade').style.opacity = 1; setTimeout(() => { Object.assign(me, { x, z, yaw, pitch }); $('fade').style.opacity = 0; }, 330); } markRoom(i); }
 const markRoom = i => { [...$('rooms').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); };
-ROOMS.forEach(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => setRoom(i); $('rooms').append(b); });
-const roomAt = (x, z) => z > 7.1 ? 5 : x < 4.2 ? (z > 2.8 ? 2 : 3) : z < 2.8 ? (x < 6.8 ? 4 : -1) : x < 6.9 && z < 4.6 ? 1 : 0;
 async function enter() {
-  saved = [cam.position.clone(), ctl.target.clone()]; const f = floor, y = floorY(f) + 1.6;
+  if (!unit || fly && inside) return; saved = [cam.position.clone(), ctl.target.clone()]; const f = floor, y = floorY(f) + 1.6, id = unit.id, wx = id < 'C' ? -5 : id === 'C' ? 5 : 7, wz = id === 'A' || id === 'C' ? 1 : -1;
   $('panel').hidden = true; shiftTo = [0, 0];
-  const p = flyTo([-5, y + .3, 19, -5, y, 5], 1); await pause(calm ? 0 : 620); $('fade').style.opacity = 1; await p; await pause(200);
-  inside = true; document.body.dataset.view = 'in'; ctl.enabled = false; world.house.visible = false; world.pick.visible = world.hover.visible = false; flat.root.visible = true; flat.root.position.set(ox, floorY(f), oz); flat.root.updateMatrixWorld(true);
-  cam.near = .05; layout(); flat.setLight(true); flat.setTv(true); setRoom(0, true); sync(); applyMode(); await pause(120); $('fade').style.opacity = 0; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 6500); gl.focus?.();
+  const p = flyTo([wx, y + .3, wz * 19, wx, y, wz * 5], 1); await pause(calm ? 0 : 620); $('fade').style.opacity = 1; await p; await pause(200);
+  inside = true; document.body.dataset.view = 'in'; ctl.enabled = false; world.house.visible = false; world.pick.visible = world.hover.visible = false; flat.enter(id, floorY(f));
+  $('mini').innerHTML = flat.cur.plan; dot = $('me'); $('rooms').replaceChildren(...flat.cur.rooms.map((r, i) => { const b = document.createElement('button'); b.textContent = r.name; b.onclick = () => setRoom(i); return b; })); $('rooms').scrollLeft = 0;
+  cam.near = .05; layout(); setRoom(0, true); sync(); applyMode(); await pause(120); $('fade').style.opacity = 0; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 6500); gl.focus?.();
 }
 async function leave() {
-  $('fade').style.opacity = 1; await pause(calm ? 0 : 460); inside = false; keys.clear(); document.body.dataset.view = 'out'; world.house.visible = true; flat.root.visible = false; cam.near = .1; $('panel').hidden = false; world.place(world.pick, floor);
+  $('fade').style.opacity = 1; await pause(calm ? 0 : 460); inside = false; keys.clear(); document.body.dataset.view = 'out'; world.house.visible = true; flat.exit(); cam.near = .1; $('panel').hidden = false; world.place(world.pick, floor);
   cam.position.copy(saved[0]); ctl.target.copy(saved[1]); ctl.enabled = true; layout(); applyMode(); await pause(80); $('fade').style.opacity = 0;
 }
 $('exit').onclick = leave;
@@ -162,12 +159,12 @@ addEventListener('keyup', e => keys.delete(KEY[e.code])); addEventListener('blur
 const st = $('stick'), knob = st.firstElementChild; let sid = null;
 const moveStick = e => { const r = st.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick[0] = x; stick[1] = y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
 st.onpointerdown = e => { sid = e.pointerId; st.setPointerCapture(sid); moveStick(e); }; st.onpointermove = e => { if (sid === e.pointerId) moveStick(e); }; st.onpointerup = st.onpointercancel = () => { sid = null; stick[0] = stick[1] = 0; knob.style.transform = ''; };
-const R = .2, blocked = (x, z) => flat.solid.some(([a, b, c, d]) => x > a - R && x < b + R && z > c - R && z < d + R);
+const blocked = (x, z) => flat.cur.blocked(x, z);
 function walk(dt) {
   const f = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0) - stick[1], s = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0) + stick[0]; me.yaw += ((keys.has('tl') ? 1 : 0) - (keys.has('tr') ? 1 : 0)) * dt * 1.7;
   const l = Math.hypot(f, s);
-  if (l > .08) { const k = 1.9 * dt / Math.max(1, l), dx = (-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * k, dz = (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * k, stuck = blocked(me.x, me.z); if (stuck || !blocked(me.x + dx, me.z)) me.x += dx; if (stuck || !blocked(me.x, me.z + dz)) me.z += dz; me.x = Math.max(.25, Math.min(9.75, me.x)); me.z = Math.max(.25, Math.min(8.2, me.z)); me.bob += dt * 8; markRoom(roomAt(me.x, me.z)); $('hint').style.opacity = 0; }
-  cam.position.set(ox + me.x, floorY(floor) + 1.6 + (calm ? 0 : Math.sin(me.bob) * .012), oz + me.z); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ');
+  if (l > .08) { const k = 1.9 * dt / Math.max(1, l), dx = (-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * k, dz = (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * k; if (!blocked(me.x + dx, me.z)) me.x += dx; if (!blocked(me.x, me.z + dz)) me.z += dz; me.bob += dt * 8; markRoom(flat.cur.roomAt(me.x, me.z)); $('hint').style.opacity = 0; }
+  const [wx, wz] = flat.cur.toWorld(me.x, me.z); cam.position.set(wx, floorY(floor) + 1.6 + (calm ? 0 : Math.sin(me.bob) * .012), wz); cam.rotation.set(me.pitch, me.yaw + flat.cur.rot, 0, 'YXZ');
   dot.setAttribute('transform', `translate(${me.x} ${me.z}) rotate(${-me.yaw * 57.300})`);
 }
 

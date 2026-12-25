@@ -34,6 +34,7 @@ export class Batch {
   add(m, geo, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)));
+    if (this.at) g.applyMatrix4(this.at); // joriy blokning o'rni
     if (!this.map.has(m)) this.map.set(m, []);
     this.map.get(m).push(g);
     return this;
