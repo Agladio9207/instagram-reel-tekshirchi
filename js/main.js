@@ -10,7 +10,7 @@ import { buildWorld, Sky, MODES, FLOORS, floorY } from './world.js';
 import { makeFlats } from './flat.js';
 
 /* ====== SOZLAMALAR: haqiqiy loyiha uchun shu yerni almashtiring ====== */
-const TELEGRAM = ''; // masalan 'https://t.me/...' ; bo'sh bo'lsa tugma ko'rinmaydi
+let TELEGRAM = '', PHONE = ''; // masalan 'https://t.me/...' va '+998 ...'; bo'sh bo'lsa tugma ko'rinmaydi. Saytda sozlamalardan olinadi
 const TYPES = [ // plan: x, y, en, bo'y (metr), fasad pastda
   { id: 'A', rooms: 2, area: 70, side: 'janub, hovli tomon', plan: [0, 6, 10, 7], balcony: 'bor' },
   { id: 'B', rooms: 2, area: 60, side: 'shimol tomon', plan: [0, 0, 10, 6], balcony: "yo'q" },
@@ -115,10 +115,14 @@ $('up').onclick = () => openFloor(floor + 1); $('down').onclick = () => openFloo
 function ask() {
   const u = unit; $('askwhat').textContent = `${u.f}-qavat, ${u.no}-xonadon, ${u.rooms} xonali, ${u.area} m²`;
   $('askmsg').textContent = `Assalomu alaykum! Isfar Qurilish, ${u.f}-qavatdagi ${u.no}-xonadon (${u.rooms} xonali, ${u.area} m²) narxini bilmoqchiman.`; $('copy').textContent = 'Matnni nusxalash';
-  $('tg').hidden = !TELEGRAM; if (TELEGRAM) $('tg').href = TELEGRAM; $('asknote').textContent = TELEGRAM ? '' : "Bu namuna. Haqiqiy saytda shu yerda Telegram va telefon raqamingiz turadi."; $('ask').showModal();
+  $('tg').hidden = !TELEGRAM; if (TELEGRAM) $('tg').href = TELEGRAM; $('tel').hidden = !PHONE; if (PHONE) { $('tel').href = 'tel:' + PHONE.replace(/[^\d+]/g, ''); $('tel').textContent = PHONE; } $('asknote').textContent = TELEGRAM || PHONE ? 'Bino, narxlar va bandlik namuna. Haqiqiy narxni sotuv ofisi aytadi.' : "Bu namuna. Haqiqiy saytda shu yerda Telegram va telefon raqamingiz turadi."; $('ask').showModal();
 }
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('askmsg').textContent); $('copy').textContent = 'Nusxalandi'; } catch { $('copy').textContent = "Matnni qo'lda belgilab oling"; } };
 $('askclose').onclick = () => $('ask').close();
+if (location.pathname.startsWith('/static/3d/')) { // sotuv sayti ichida: orqaga havola, telefon va Telegram admin sozlamalaridan
+  $('home').href = '/?intro=0'; $('back').hidden = false;
+  fetch('/api/settings').then(r => r.json()).then(s => { PHONE = String(s.phone || '').trim(); const u = String(s.telegram || '').replace(/^@/, '').trim(); if (u) TELEGRAM = 'https://t.me/' + encodeURIComponent(u); }).catch(() => {});
+}
 
 /* ---------- binoni bosish ---------- */
 const ray = new THREE.Raycaster(), P2 = new THREE.Vector2(); let dn = null;

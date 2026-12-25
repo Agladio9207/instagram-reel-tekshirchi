@@ -16,10 +16,10 @@
 <canvas id="gl" aria-label="Binoning 3D ko'rinishi"></canvas>
 
 <header>
-  <div class="brand">
+  <a class="brand" id="home">
     <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="sg" x1="0" x2="1"><stop stop-color="#4f7dff"/><stop offset="1" stop-color="#f5b81c"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="#14214f"/><path d="M18 42a14 14 0 0 1 28 0z" fill="url(#sg)"/><g stroke="#f5b81c" stroke-width="3" stroke-linecap="round"><path d="M32 14v7M17 20l4 5.500M47 20l-4 5.500M9.500 33l6 2.500M54.500 33l-6 2.500"/><path d="M12 48h40" stroke="#fff"/></g></svg>
     <b>Is<i>far</i> <span>Qurilish</span></b>
-  </div>
+  </a>
   <div class="seg" id="time" role="group" aria-label="Kun vaqti">
     <button data-m="tong">Tong</button><button data-m="kun">Kunduz</button><button data-m="tun">Tun</button>
   </div>
@@ -29,6 +29,7 @@
   <h1>Uyingizni qurilmasdan oldin ko'ring</h1>
   <p>Qavatni bosing, xonadonni tanlang, ichiga kirib yuring.</p>
   <small>Namuna loyiha: bino, narxlar va bandlik o'ylab topilgan.</small>
+  <a id="back" href="/?intro=0" hidden>← Saytga qaytish</a>
 </section>
 
 <nav id="rail" aria-label="Qavatlar"></nav>
@@ -61,7 +62,8 @@
   <p id="askwhat"></p>
   <div class="msg" id="askmsg"></div>
   <button class="solid" id="copy">Matnni nusxalash</button>
-  <a class="solid" id="tg" hidden>Telegram'da yozish</a>
+  <a class="solid" id="tel" hidden></a>
+  <a class="solid" id="tg" target="_blank" rel="noopener" hidden>Telegram'da yozish</a>
   <p class="soft" id="asknote"></p>
   <button class="ghost" id="askclose">Yopish</button>
 </dialog>
